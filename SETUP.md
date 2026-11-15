@@ -26,12 +26,22 @@ Environment and run instructions for the Zomato Bangalore analysis project.
 
 | Table              | Role                                   | Rows    |
 | ------------------ | -------------------------------------- | ------- |
-| `fact_restaurant`  | Fact table                             | 238,320 |
-| `dim_rest`         | Restaurant dimension                   | 8,792   |
-| `dim_location`     | Location / area dimension              | —       |
-| `dim_cuisine`      | Cuisine dimension                      | —       |
+| `fact_restaurant`  | Fact table, one row per listing        | 51,402  |
+| `dim_rest`         | Restaurant (name) dimension            | 8,792   |
+| `dim_location`     | Location / area dimension              | 94      |
+| `dim_listedtype`   | Listing type dimension                 | 7       |
+| `dim_listedcity`   | Listing city dimension                 | 30      |
+| `dim_cuisine`      | Cuisine dimension                      | 108     |
+| `dim_resttype`     | Restaurant type dimension              | 26      |
 | `restcuisine`      | Bridge: restaurant ↔ cuisine (M:N)     | 21,476  |
 | `resttype_bridge`  | Bridge: restaurant ↔ type (M:N)        | 10,596  |
+| `restaurants`      | Clean flat source table (not modelled) | 51,717  |
+
+**Build order:** `sql/schema.sql` (empty tables) → `notebooks/ZomatoNotebook.ipynb`
+(flat table, dimensions, bridges) → `sql/build_fact.sql` (fact table).
+
+`location`, `cuisine` and `resttype` dimensions each contain one row with a NULL name
+(source rows with no value). Decide whether to label it "Unknown" or filter it in Power BI.
 
 The two bridge tables model many-to-many relationships, so counts of
 restaurants must use `COUNT(DISTINCT rest_id)` in SQL (or `DISTINCTCOUNT`
@@ -57,7 +67,7 @@ action is needed.
 **Verify it is up:**
 
 ```sql
-SELECT COUNT(*) FROM fact_restaurant;   -- expect 238320
+SELECT COUNT(*) FROM fact_restaurant;   -- expect 51402
 ```
 
 ## Connecting Power BI
@@ -69,7 +79,8 @@ SELECT COUNT(*) FROM fact_restaurant;   -- expect 238320
 - **Connectivity:** Import (not DirectQuery)
 - **Sign in:** Database → `postgres` user + password
 
-Select the star-schema tables in the Navigator and **Load**.
+Select the nine star-schema tables in the Navigator (not `restaurants`, and not
+`fact_restaurant_old` if it still exists) and **Load**.
 
 ## Python → PostgreSQL (load)
 
